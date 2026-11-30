@@ -33,9 +33,6 @@ input[type=text],input[type=number],select{border:1px solid var(--line);border-r
 .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
 .panel label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:3px}
 .panel input[type=number]{width:90px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.chips a{font-size:13px;padding:4px 10px;border-radius:99px;background:#e4ece6;color:#1d3a2c;text-decoration:none}
-.chips a:hover{background:#d3e4d9}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
 .card h2{margin:0 0 2px;font-size:17px}
 .card .sub{color:var(--mute);font-size:13px;margin:0 0 8px}
@@ -82,46 +79,44 @@ details.adv summary{cursor:pointer;color:var(--mute);font-size:13px}
 <header>
   <div class="wrap">
     <h1>Sistema Agrometeorológico · Análisis con Métodos Numéricos</h1>
-    <p>Un solo CSV, una vista por sensor. Lagrange, Newton, splines cúbicos, derivación, Euler, Runge-Kutta 4 e integración.</p>
+    <p>Lectura automática de CSV, una vista por sensor. Lagrange, Newton, splines cúbicos, derivación, Euler, Runge-Kutta 4 e integración.</p>
   </div>
 </header>
 
 <div class="wrap">
   <div class="bar">
-    <button class="primary" id="btnFile" title="Abre un archivo .csv con tus mediciones">Cargar CSV</button>
+    <button class="primary" id="btnAutoUrl" title="Lee y actualiza automáticamente el CSV desde la URL configurada">Auto-leer CSV (URL)</button>
+    <button id="btnFile" title="Abre un archivo .csv con tus mediciones">Cargar CSV</button>
     <input type="file" id="file" accept=".csv,.txt" hidden>
-    <button id="btnSerial" title="Lee los datos en vivo del ESP32 conectado por cable USB">Conectar ESP32 (USB)</button>
     <button id="btnDemo" title="Datos simulados que se actualizan solos">Modo demo</button>
     <button id="btnFreeze" hidden title="Detiene el refresco de los gráficos para explicarlos; los datos siguen llegando">Pausar vista</button>
     <span class="spacer"></span>
     <button id="btnDl" title="Guarda todas las mediciones en un archivo CSV">Descargar CSV</button>
     <button id="btnClear" title="Borra los datos de la página">Limpiar</button>
   </div>
-  <details class="adv">
-    <summary>Más opciones de conexión (velocidad serial, leer CSV desde una URL)</summary>
+  <details class="adv" open>
+    <summary>Fuente automática de datos CSV por URL</summary>
     <div class="advrow">
-      <label>Velocidad serial (baudios)
-        <select id="baud"><option>9600</option><option selected>115200</option><option>230400</option></select>
-        <small>Debe coincidir con Serial.begin() del ESP32.</small></label>
-      <label>URL de un CSV en línea
-        <input type="text" id="url" placeholder="https://…/datos.csv" size="32"></label>
-      <label>Actualizar cada (s)
+      <label>URL del CSV generado automáticamente
+        <input type="text" id="url" value="datos.csv" placeholder="https://…/datos.csv o datos.csv" size="34">
+        <small>Se lee sin caché; al cambiar el CSV se actualizan los métodos.</small></label>
+      <label>Revisar cada (s)
         <input type="number" id="urlSec" value="5" min="1" max="3600"></label>
-      <button id="btnUrl">Leer desde la URL</button>
+      <button id="btnUrl">Leer ahora</button>
     </div>
   </details>
-  <div class="status"><span class="dot" id="dot"></span><span id="status">Sin datos todavía.</span></div>
+  <div class="status"><span class="dot" id="dot"></span><span id="status">Esperando datos del CSV…</span></div>
 
   <div id="empty">
     <div class="hero">
       <h2>¿Cómo quieres empezar?</h2>
-      <p>Elige una opción. La página aplica todos los métodos numéricos a cada sensor.</p>
+      <p>El CSV actualizado se carga automáticamente y aplica todos los métodos numéricos a cada sensor.</p>
       <div class="starts">
-        <button class="start" id="bigFile"><b>1 · Tengo un CSV</b><span>Sube el archivo con tus mediciones (también puedes arrastrarlo a esta ventana).</span></button>
-        <button class="start" id="bigSerial"><b>2 · Conectar el ESP32</b><span>Los datos llegan en vivo por el cable USB y los gráficos se actualizan solos.</span></button>
+        <button class="start" id="bigAutoUrl"><b>1 · CSV automático (URL)</b><span>Conecta la lectura continua de tu archivo CSV y actualiza los cálculos al cambiar.</span></button>
+        <button class="start" id="bigFile"><b>2 · Tengo un CSV</b><span>Sube el archivo con tus mediciones (también puedes arrastrarlo a esta ventana).</span></button>
         <button class="start" id="bigExample"><b>3 · Ver un ejemplo</b><span>Carga 12 mediciones de muestra para ver cómo funciona todo.</span></button>
       </div>
-      <p class="fmt">Formato del CSV: <code>n,humedad_suelo_pct,luz_lux,temp_c,humedad_aire_pct</code>. La primera columna es el nº de medición (x) y cada columna siguiente es un sensor (y).</p>
+      <p class="fmt">Formato del CSV: <code>n,humedad_suelo_pct,luz_lux,temp_c,humedad_aire_pct</code>. La primera columna es el valor en x y cada columna siguiente es una variable en y.</p>
     </div>
   </div>
 
@@ -229,7 +224,7 @@ details.adv summary{cursor:pointer;color:var(--mute);font-size:13px}
       <div class="note" id="n-integral"></div>
     </section>
   </div>
-  <footer>Atajos: ← → cambian de método · ↑ ↓ cambian de sensor. Pasa el cursor sobre una gráfica para ver el valor exacto. Para la conexión USB usa Chrome o Edge y cierra el Monitor Serial del IDE de Arduino.</footer>
+  <footer>Atajos: ← → cambian de método · ↑ ↓ cambian de sensor. Pasa el cursor sobre una gráfica para ver el valor exacto.</footer>
 </div>
 
 <script>
@@ -271,7 +266,7 @@ const Num = (() => {
       for (let i = 0; i < n - k; i++) row.push((prev[i + 1] - prev[i]) / (t[i + k] - t[i]));
       T.push(row);
     }
-    return T; // T[k][i] = f[t_i ... t_{i+k}]
+    return T;
   }
   function newtonEval(t, c, v) {
     let r = c[c.length - 1];
@@ -337,7 +332,6 @@ const Num = (() => {
     const t = derivTable(x, y), n = x.length;
     const d = t.ce.map((c, i) => c !== null ? c : (t.fw[i] !== null ? t.fw[i] : t.bw[i]));
     if (n >= 3) {
-      // extremos con fórmulas de 3 puntos (orden 2), válidas también con paso no uniforme
       const h1 = x[1] - x[0], h2 = x[2] - x[1];
       d[0] = -(2 * h1 + h2) / (h1 * (h1 + h2)) * y[0] + (h1 + h2) / (h1 * h2) * y[1] - h1 / (h2 * (h1 + h2)) * y[2];
       const g1 = x[n - 2] - x[n - 3], g2 = x[n - 1] - x[n - 2];
@@ -408,7 +402,6 @@ const Num = (() => {
 /*==NUM_END==*/
 
 /* ---------- utilidades ---------- */
-const $ = s => document.querySelector(s);
 const E = id => document.getElementById(id);
 const COLORS = ['#1b7f4b', '#d98200', '#c0392b', '#2563eb', '#7c3aed', '#0891b2'];
 const fmt = (v, d = 4) => {
@@ -423,7 +416,6 @@ const num5 = v => {
 };
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 const sup = n => String(n).split('').map(c => SUP[+c]).join('');
-const sub = n => String(n).split('').map(c => '₀₁₂₃₄₅₆₇₈₉'[+c]).join('');
 function polyStr(c, v) {
   let out = '';
   for (let i = 0; i < c.length; i++) {
@@ -444,7 +436,7 @@ function tbl(headers, rows) {
     rows.map(r => '<tr>' + r.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
 }
 
-/* ---------- gráficas en canvas (sin librerías, funciona sin internet) ---------- */
+/* ---------- gráficas en canvas ---------- */
 function niceTicks(a, b, n) {
   const span = b - a, raw = span / (n || 6), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
   const step = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p, t = [];
@@ -482,7 +474,7 @@ function drawChart(cv, cfg) {
   for (const v of xt.t) { const xx = px(v); g.beginPath(); g.moveTo(xx, T); g.lineTo(xx, T + ph); g.stroke(); g.fillText(v.toFixed(xdec), xx, T + ph + 6); }
   g.strokeStyle = '#9aa69f'; g.strokeRect(L, T, pw, ph);
   g.fillStyle = '#5d6b63'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  g.fillText(cfg.xlabel || 'Nº de medición (x)', L + pw / 2, H - 6);
+  g.fillText(cfg.xlabel || 'Variable independiente (x)', L + pw / 2, H - 6);
   g.save(); g.translate(14, T + ph / 2); g.rotate(-Math.PI / 2); g.fillText(cfg.ylabel || '', 0, 0); g.restore();
   g.save(); g.beginPath(); g.rect(L, T, pw, ph); g.clip();
   for (const s of cfg.series) {
@@ -556,8 +548,10 @@ function dense(f, a, b, n) {
 }
 
 /* ---------- estado y datos ---------- */
-const S = { rawNames: [], names: [], xs: [], ys: [], layout: null, active: 0, mode: 'none',
-            port: null, reader: null, timer: null, pending: false, lastUpdate: null, _key: '' };
+const S = {
+  rawNames: [], names: [], xs: [], ys: [], layout: null, active: 0, mode: 'none',
+  timer: null, pending: false, lastUpdate: null, _key: '', lastCsvRaw: '', frozen: false, method: 'datos'
+};
 const X_NAMES = ['n', 'x', 'medicion', 'muestra', 'indice', 'id', 'num', 'numero', 'nro'];
 const SKIP_RE = /(time|tiempo|fecha|hora|date|stamp|marca)/;
 const norm = s => String(s).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -568,7 +562,7 @@ function layoutFromHeader(tokens) {
   tokens.forEach((t, j) => {
     const nm = norm(t);
     if (xIdx < 0 && X_NAMES.indexOf(nm) >= 0) xIdx = j;
-    else if (SKIP_RE.test(nm)) { /* columna de tiempo/fecha: se ignora */ }
+    else if (SKIP_RE.test(nm)) { /* ignorar fecha/hora */ }
     else { serIdx.push(j); names.push(String(t).trim()); }
   });
   return { k: tokens.length, xIdx, serIdx, names };
@@ -606,31 +600,12 @@ function parseCSVText(text) {
     if (tk.length !== layout.k) continue;
     ingestRow(tk.map(parseNum));
   }
-  // quitar columnas sin ningún dato numérico
   const keep = S.ys.map(a => a.some(isFinite));
   if (keep.some(k => !k)) {
     S.names = S.names.filter((_, i) => keep[i]); S.rawNames = S.rawNames.filter((_, i) => keep[i]); S.ys = S.ys.filter((_, i) => keep[i]);
     S.layout.names = S.rawNames.slice(); S.layout.serIdx = S.layout.serIdx.filter((_, i) => keep[i]);
   }
   return S.xs.length > 0 && S.names.length > 0;
-}
-function handleLine(line) {
-  line = line.trim(); if (!line) return;
-  const tk = line.split(',');
-  const nums = tk.map(parseNum);
-  const allNum = nums.every(isFinite);
-  if (!S.layout) {
-    if (allNum) resetData(layoutNoHeader(tk.length));
-    else if (tk.length >= 2 && tk.some(t => isNaN(parseNum(t)))) { resetData(layoutFromHeader(tk)); scheduleUpdate(); return; }
-    else return;
-  }
-  if (tk.length !== S.layout.k) return;
-  if (!allNum) {
-    const lay = layoutFromHeader(tk);
-    if (lay.names.join('|') !== S.rawNames.join('|') && lay.serIdx.length && tk.every(t => isNaN(parseNum(t)))) { resetData(lay); scheduleUpdate(); }
-    return;
-  }
-  ingestRow(nums); S.lastUpdate = new Date(); scheduleUpdate();
 }
 function getSeries(ci) {
   const pairs = [];
@@ -669,21 +644,20 @@ function needMore(id) {
 
 /* ---------- tarjetas ---------- */
 function renderData(s, col) {
-  E('s-datos').textContent = s.name + ' · ' + s.x.length + ' mediciones';
   if (!s.x.length) { needMore('datos'); return; }
   const n = s.y.length, mn = Math.min(...s.y), mx = Math.max(...s.y), mean = s.y.reduce((a, b) => a + b, 0) / n;
   const sd = Math.sqrt(s.y.reduce((a, b) => a + (b - mean) * (b - mean), 0) / Math.max(1, n - 1));
   const k = (t, v) => '<div class="kpi">' + t + '<b>' + v + '</b></div>';
-  const trend = n > 1 ? 'Entre la medición ' + fmt(s.x[0], 0) + ' y la ' + fmt(s.x[n - 1], 0) + ' el valor ' +
+  const trend = n > 1 ? 'Entre x = ' + fmt(s.x[0], 2) + ' y x = ' + fmt(s.x[n - 1], 2) + ' el valor ' +
     (s.y[n - 1] > s.y[0] ? 'subió' : s.y[n - 1] < s.y[0] ? 'bajó' : 'se mantuvo') + ' de ' + fmt(s.y[0], 2) + ' a ' + fmt(s.y[n - 1], 2) + '.' : '';
-  E('s-datos').textContent = s.name + ' · ' + n + ' mediciones · ' + trend;
+  E('s-datos').textContent = s.name + ' · ' + n + ' puntos · ' + trend;
   const last = Math.min(15, n), rows = [];
   for (let i = n - last; i < n; i++) rows.push([fmt(s.x[i], 3), fmt(s.y[i], 3)]);
   setCard('datos', {
-    info: k('Mediciones', n) + k('Último', fmt(s.y[n - 1], 3)) + k('Mínimo', fmt(mn, 3)) + k('Máximo', fmt(mx, 3)) + k('Media', fmt(mean, 3)) + k('Desv. estándar', fmt(sd, 3)),
+    info: k('Puntos', n) + k('Último', fmt(s.y[n - 1], 3)) + k('Mínimo', fmt(mn, 3)) + k('Máximo', fmt(mx, 3)) + k('Media', fmt(mean, 3)) + k('Desv. estándar', fmt(sd, 3)),
     chart: { ylabel: s.name, series: [{ name: s.name, x: s.x, y: s.y, color: col, mode: 'both', fit: true, r: 3 }] },
-    table: tbl(['x (medición)', 'y (' + s.name + ')'], rows),
-    note: n > 15 ? 'Tabla: últimas 15 mediciones.' : ''
+    table: tbl(['x', 'y (' + s.name + ')'], rows),
+    note: n > 15 ? 'Tabla: últimos 15 puntos.' : ''
   });
 }
 function renderLagrange(s, col) {
@@ -706,9 +680,8 @@ function renderLagrange(s, col) {
     table: tbl(['i', 'xᵢ', 'yᵢ', 'Π(xᵢ − xⱼ)', 'wᵢ = yᵢ / Π'], rows),
     note: x.length > 10 ? 'Con muchos nodos el polinomio puede oscilar entre ellos (fenómeno de Runge). Reduce los puntos o compara con el spline.' : ''
   });
-  return { P, t, y, x0, x };
 }
-function renderNewton(s, col) {
+function renderNewton(s) {
   const N = getN(), x = s.x.slice(-N), y = s.y.slice(-N);
   if (x.length < 3) { needMore('newton'); return; }
   const x0 = x[0], t = x.map(v => v - x0);
@@ -741,7 +714,7 @@ function renderNewton(s, col) {
     note: 'Tabla de diferencias divididas: la primera fila de cada columna da los coeficientes de Newton.'
   });
 }
-function renderSpline(s, col) {
+function renderSpline(s) {
   const M = getM(), x = s.x.slice(-M), y = s.y.slice(-M);
   if (x.length < 3) { needMore('spline'); return; }
   const sp = Num.makeSpline(x, y);
@@ -759,7 +732,7 @@ function renderSpline(s, col) {
     note: 'Con pocos puntos el spline pasa por todos sin oscilar, a diferencia del polinomio de Lagrange con muchos nodos.'
   });
 }
-function renderDeriv(s, col) {
+function renderDeriv(s) {
   const M = getM(), x = s.x.slice(-M), y = s.y.slice(-M);
   if (x.length < 3) { needMore('deriv'); return; }
   const D = Num.derivTable(x, y), sp = Num.makeSpline(x, y);
@@ -770,15 +743,15 @@ function renderDeriv(s, col) {
   setCard('deriv', {
     info: '<div>Tasa de cambio más reciente (atrás): <b>' + fmt(lastB, 4) + '</b> por unidad de x. Derivada central en el último punto interior: <b>' + fmt(lastC, 4) + '</b>.</div>',
     chart: { ylabel: 'dy/dx de ' + s.name, series: [
-      { name: 'Adelante', x: f.x, y: f.y, color: '#2563eb', mode: 'both', r: 2.5 },
+      { name: 'Adelante', x:f.x, y: f.y, color: '#2563eb', mode: 'both', r: 2.5 },
       { name: 'Atrás', x: b.x, y: b.y, color: '#d98200', mode: 'both', r: 2.5 },
       { name: 'Central', x: c.x, y: c.y, color: '#1b7f4b', mode: 'both', r: 2.5 },
-      { name: "Derivada del spline", x: x, y: x.map(sp.deriv), color: '#c0392b', mode: 'line', dash: true, width: 1.6 }] },
+      { name: 'Derivada del spline', x: x, y: x.map(sp.deriv), color: '#c0392b', mode: 'line', dash: true, width: 1.6 }] },
     table: tbl(['x', 'y', "f′ adelante", "f′ atrás", "f′ central", "f″ central"], rows),
     note: 'La diferencia central es de orden O(h²); adelante y atrás son de orden O(h). En los extremos solo existe un lado.'
   });
 }
-function renderODE(s, col) {
+function renderODE(s) {
   const M = getM(), x = s.x.slice(-M), y = s.y.slice(-M);
   if (x.length < 3) { needMore('euler'); return; }
   const m = Math.max(1, Math.min(50, parseInt(E('sub').value) || 4));
@@ -818,7 +791,7 @@ function renderODE(s, col) {
     note: 'Aumenta los subpasos (m) y verás que el error de RK4 cae mucho más rápido que el de Euler (orden 4 frente a orden 1).'
   });
 }
-function renderIntegral(s, col) {
+function renderIntegral(s) {
   const M = getM(), x = s.x.slice(-M), y = s.y.slice(-M);
   if (x.length < 3) { needMore('integral'); return; }
   const sp = Num.makeSpline(x, y), span = x[x.length - 1] - x[0];
@@ -878,79 +851,83 @@ function updateAll() {
   updateTabs();
   applyMethod();
   const s = getSeries(S.active), col = COLORS[S.active % COLORS.length];
-  renderData(s, col); renderLagrange(s, col); renderNewton(s, col); renderSpline(s, col);
-  renderDeriv(s, col); renderODE(s, col); renderIntegral(s, col);
+  renderData(s, col); renderLagrange(s, col); renderNewton(s); renderSpline(s);
+  renderDeriv(s); renderODE(s); renderIntegral(s);
   refreshStatus();
 }
 function scheduleUpdate() {
   if (S.pending || S.frozen) return;
   S.pending = true;
-  setTimeout(() => { S.pending = false; updateAll(); }, 250);
+  setTimeout(() => { S.pending = false; updateAll(); }, 200);
 }
 function setStatus(txt, live) { E('status').textContent = txt; E('dot').classList.toggle('live', !!live); }
 function refreshStatus() {
-  const base = { none: 'Datos cargados', serial: 'En vivo desde el ESP32 (USB)', url: 'En vivo desde la URL', demo: 'Modo demo (datos simulados)', file: 'Archivo CSV cargado' }[S.mode] || 'Datos';
-  const t = S.lastUpdate ? ' · última actualización ' + S.lastUpdate.toLocaleTimeString() : '';
-  setStatus(base + ' · ' + S.xs.length + ' mediciones' + t + (S.frozen ? ' · VISTA EN PAUSA (los datos siguen llegando)' : ''), ['serial', 'url', 'demo'].indexOf(S.mode) >= 0);
+  const base = {
+    none: 'Sin datos todavía',
+    url: 'Auto-CSV activo (' + (E('url').value.trim() || 'datos.csv') + ')',
+    demo: 'Modo demo (datos simulados)',
+    file: 'Archivo CSV cargado'
+  }[S.mode] || 'Datos';
+  const t = S.lastUpdate ? ' · última lectura ' + S.lastUpdate.toLocaleTimeString() : '';
+  setStatus(base + ' · ' + S.xs.length + ' puntos' + t + (S.frozen ? ' · VISTA EN PAUSA' : ''), ['url', 'demo'].indexOf(S.mode) >= 0);
 }
 
-/* ---------- fuentes de datos ---------- */
+/* ---------- fuentes de datos (CSV automático por URL, archivo y demo) ---------- */
 async function stopLive() {
   if (S.timer) { clearInterval(S.timer); S.timer = null; }
-  if (S.reader) { try { await S.reader.cancel(); } catch (e) {} S.reader = null; }
-  if (S.port) { try { await S.port.close(); } catch (e) {} S.port = null; }
-  E('btnSerial').classList.remove('on'); E('btnDemo').classList.remove('on'); E('btnUrl').classList.remove('on');
-  E('btnSerial').textContent = 'Conectar ESP32 (USB)'; E('btnDemo').textContent = 'Modo demo'; E('btnUrl').textContent = 'Actualizar desde URL';
-  S.mode = S.xs.length ? 'file' : 'none';
+  E('btnAutoUrl').classList.remove('on'); E('btnDemo').classList.remove('on'); E('btnUrl').classList.remove('on');
+  E('btnAutoUrl').textContent = 'Auto-leer CSV (URL)'; E('btnDemo').textContent = 'Modo demo'; E('btnUrl').textContent = 'Leer ahora';
 }
 async function loadFile(file) {
   await stopLive();
+  S.mode = 'file';
   const text = await file.text();
   if (!parseCSVText(text)) { setStatus('No pude leer ese CSV. Revisa que tenga encabezado y números.', false); return; }
-  S.mode = 'file'; S.lastUpdate = new Date(); updateAll();
+  S.lastCsvRaw = text;
+  S.lastUpdate = new Date();
+  updateAll();
 }
-async function toggleSerial() {
-  if (S.mode === 'serial') { await stopLive(); refreshStatus(); return; }
-  if (!('serial' in navigator)) { setStatus('Este navegador no permite conexión USB. Usa Chrome o Edge en el computador.', false); return; }
-  try {
-    await stopLive();
-    const port = await navigator.serial.requestPort();
-    await port.open({ baudRate: parseInt(E('baud').value) || 115200 });
-    S.port = port; S.mode = 'serial';
-    E('btnSerial').classList.add('on'); E('btnSerial').textContent = 'Desconectar ESP32';
-    S.layout = null; S.xs = []; S.ys = []; S.names = []; S.rawNames = [];
-    setStatus('Conectado. Esperando datos del ESP32…', true);
-    const dec = new TextDecoderStream();
-    port.readable.pipeTo(dec.writable).catch(() => {});
-    const reader = dec.readable.getReader(); S.reader = reader;
-    let buf = '';
-    (async () => {
-      try {
-        while (true) {
-          const r = await reader.read(); if (r.done) break;
-          buf += r.value;
-          const parts = buf.split(/\r?\n/); buf = parts.pop();
-          parts.forEach(handleLine);
-        }
-      } catch (e) { setStatus('Conexión serial interrumpida: ' + e.message, false); }
-    })();
-  } catch (e) { setStatus('No se pudo abrir el puerto: ' + e.message, false); S.mode = S.xs.length ? 'file' : 'none'; }
+function buildUrlWithCacheBust(rawUrl) {
+  const sep = rawUrl.indexOf('?') >= 0 ? '&' : '?';
+  return rawUrl + sep + '_t=' + Date.now();
 }
-async function pollUrl() {
-  const url = E('url').value.trim(); if (!url) return;
+async function pollUrl(forceApply = false) {
+  const url = E('url').value.trim();
+  if (!url) { setStatus('Escribe la URL del CSV en "Fuente automática de datos CSV por URL".', false); return; }
   try {
-    const r = await fetch(url, { cache: 'no-store' });
+    const r = await fetch(buildUrlWithCacheBust(url), { cache: 'no-store' });
+    if (!r.ok) {
+      if (!S.xs.length) setStatus('Esperando CSV en "' + url + '" (HTTP ' + r.status + ')…', S.mode === 'url');
+      return;
+    }
     const txt = await r.text();
-    if (parseCSVText(txt)) { S.lastUpdate = new Date(); scheduleUpdate(); }
-  } catch (e) { setStatus('No se pudo leer la URL (' + e.message + '). Puede ser un bloqueo CORS.', false); }
+    if (!txt.trim()) return;
+    if (forceApply || txt !== S.lastCsvRaw) {
+      if (parseCSVText(txt)) {
+        S.lastCsvRaw = txt;
+        S.lastUpdate = new Date();
+        if (forceApply) updateAll(); else scheduleUpdate();
+      }
+    } else if (S.mode === 'url') {
+      refreshStatus();
+    }
+  } catch (e) {
+    if (!S.xs.length) {
+      setStatus('Aún no se puede leer "' + url + '" (revisa que exista o permisos CORS).', S.mode === 'url');
+    }
+  }
 }
-async function toggleUrl() {
-  if (S.mode === 'url') { await stopLive(); refreshStatus(); return; }
-  if (!E('url').value.trim()) { setStatus('Escribe primero la URL del CSV.', false); return; }
-  await stopLive(); S.mode = 'url';
-  E('btnUrl').classList.add('on'); E('btnUrl').textContent = 'Detener URL';
-  pollUrl();
-  S.timer = setInterval(pollUrl, Math.max(1, parseInt(E('urlSec').value) || 5) * 1000);
+async function startAutoUrl() {
+  if (!E('url').value.trim()) E('url').value = 'datos.csv';
+  await stopLive();
+  S.mode = 'url';
+  E('btnAutoUrl').classList.add('on');
+  E('btnAutoUrl').textContent = 'Auto-CSV activo';
+  E('btnUrl').textContent = 'Leer ahora';
+  await pollUrl(true);
+  const sec = Math.max(1, parseInt(E('urlSec').value) || 5);
+  S.timer = setInterval(() => pollUrl(false), sec * 1000);
+  refreshStatus();
 }
 function demoRow(n) {
   const r = () => Math.random() - 0.5;
@@ -961,36 +938,43 @@ function demoRow(n) {
   return [n, suelo, lux, temp, hum].map(v => +v.toFixed(2));
 }
 async function toggleDemo() {
-  if (S.mode === 'demo') { await stopLive(); refreshStatus(); return; }
+  if (S.mode === 'demo') { await startAutoUrl(); return; }
   await stopLive();
-  resetData({ k: 5, xIdx: 0, serIdx: [1, 2, 3, 4], names: ['n', 'humedad_suelo_pct', 'luz_lux', 'temp_c', 'humedad_aire_pct'].slice(1) });
+  S.mode = 'demo';
+  resetData({ k: 5, xIdx: 0, serIdx: [1, 2, 3, 4], names: ['humedad_suelo_pct', 'luz_lux', 'temp_c', 'humedad_aire_pct'] });
   S.layout.xIdx = 0; S.layout.k = 5;
   for (let n = 1; n <= 6; n++) ingestRow(demoRow(n));
-  S.mode = 'demo'; S.lastUpdate = new Date();
+  S.lastUpdate = new Date();
   E('btnDemo').classList.add('on'); E('btnDemo').textContent = 'Detener demo';
   updateAll();
   S.timer = setInterval(() => { ingestRow(demoRow(S.xs.length + 1)); S.lastUpdate = new Date(); scheduleUpdate(); }, 1000);
 }
 function downloadCSV() {
   if (!S.xs.length) return;
-  const head = ['n'].concat(S.rawNames).join(',');
+  const xHead = S.layout && S.layout.xIdx >= 0 ? 'n' : 'x';
+  const head = [xHead].concat(S.rawNames).join(',');
   const lines = [head];
   for (let i = 0; i < S.xs.length; i++) lines.push([S.xs[i]].concat(S.ys.map(a => a[i])).join(','));
   const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/csv' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'mediciones.csv'; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'datos.csv'; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 async function clearAll() {
   await stopLive();
-  S.layout = null; S.xs = []; S.ys = []; S.names = []; S.rawNames = []; S.lastUpdate = null; S._key = ''; S.mode = 'none';
+  S.layout = null; S.xs = []; S.ys = []; S.names = []; S.rawNames = []; S.lastUpdate = null; S._key = ''; S.lastCsvRaw = ''; S.mode = 'none';
   setStatus('Sin datos todavía.', false); updateAll();
 }
 
 /* ---------- eventos ---------- */
+E('btnAutoUrl').addEventListener('click', startAutoUrl);
+E('btnUrl').addEventListener('click', () => {
+  if (S.mode !== 'url') startAutoUrl(); else pollUrl(true);
+});
+E('urlSec').addEventListener('change', () => {
+  if (S.mode === 'url') startAutoUrl();
+});
 E('btnFile').addEventListener('click', () => E('file').click());
 E('file').addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); e.target.value = ''; });
-E('btnSerial').addEventListener('click', toggleSerial);
-E('btnUrl').addEventListener('click', toggleUrl);
 E('btnDemo').addEventListener('click', toggleDemo);
 E('btnDl').addEventListener('click', downloadCSV);
 E('btnClear').addEventListener('click', clearAll);
@@ -998,12 +982,11 @@ E('btnClear').addEventListener('click', clearAll);
 document.addEventListener('dragover', e => e.preventDefault());
 document.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) loadFile(f); });
 window.addEventListener('resize', () => { if (!E('app').hidden) updateAll(); });
-if (!('serial' in navigator)) E('btnSerial').title = 'Requiere Chrome o Edge';
 
 /* ---------- navegación por métodos, pausa, ejemplo y atajos ---------- */
 const SECS = ['datos', 'lagrange', 'newton', 'spline', 'deriv', 'euler', 'integral'];
 const PLAIN = {
-  datos: 'Tus mediciones tal como llegaron del sensor, con un resumen (mínimo, máximo, media y desviación).',
+  datos: 'Tus mediciones tal como llegaron en el CSV, con un resumen (mínimo, máximo, media y desviación).',
   lagrange: 'Construye un polinomio que pasa exactamente por los últimos puntos medidos. Sirve para estimar valores entre una medición y otra.',
   newton: 'Hace lo mismo que Lagrange, pero ordenando el cálculo en una tabla (diferencias divididas). Debe dar exactamente el mismo polinomio.',
   spline: 'Une los puntos con curvas suaves por tramos. Es más estable que un polinomio de grado alto porque no oscila.',
@@ -1015,7 +998,6 @@ SECS.forEach(id => {
   const h = E('sec-' + id).querySelector('h2');
   if (h) h.insertAdjacentHTML('afterend', '<p class="plain">' + PLAIN[id] + '</p>');
 });
-S.method = 'datos'; S.frozen = false;
 const EXAMPLE_CSV = 'n,humedad_suelo_pct,luz_lux,temp_c,humedad_aire_pct\n1,98.2,15400,23.1,61.0\n2,95.6,16850,23.6,60.2\n3,92.1,18900,24.4,58.9\n4,88.9,21000,25.2,57.1\n5,85.3,23400,26.0,55.6\n6,82.8,24100,26.7,54.3\n7,79.1,23800,27.1,53.8\n8,76.4,21500,26.8,54.9\n9,73.9,19200,26.1,56.4\n10,71.2,16100,25.3,58.0\n11,68.8,12900,24.5,59.6\n12,66.3,9800,23.8,60.9\n';
 function applyMethod() {
   SECS.forEach(id => { E('sec-' + id).hidden = !(S.method === 'todos' || S.method === id); });
@@ -1033,8 +1015,10 @@ function stepSensor(d) {
 }
 async function loadExample() {
   await stopLive();
+  S.mode = 'file';
   parseCSVText(EXAMPLE_CSV);
-  S.mode = 'file'; S.lastUpdate = new Date(); S.method = 'datos'; updateAll();
+  S.lastCsvRaw = EXAMPLE_CSV;
+  S.lastUpdate = new Date(); S.method = 'datos'; updateAll();
 }
 Array.prototype.forEach.call(E('mtabs').children, b => b.addEventListener('click', () => {
   const m = b.getAttribute('data-m');
@@ -1046,8 +1030,8 @@ E('btnFreeze').addEventListener('click', () => {
   E('btnFreeze').classList.toggle('on', S.frozen);
   if (S.frozen) refreshStatus(); else updateAll();
 });
+E('bigAutoUrl').addEventListener('click', startAutoUrl);
 E('bigFile').addEventListener('click', () => E('file').click());
-E('bigSerial').addEventListener('click', toggleSerial);
 E('bigExample').addEventListener('click', loadExample);
 document.addEventListener('keydown', e => {
   const t = e.target && e.target.tagName;
@@ -1058,7 +1042,10 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowUp') { stepSensor(-1); e.preventDefault(); }
 });
 
-window.__app = { S: S, Num: Num, ingestRow: ingestRow, updateAll: updateAll, parseCSVText: parseCSVText, handleLine: handleLine, layoutFromHeader: layoutFromHeader };
+// Arranca automáticamente escuchando la URL del CSV configurado
+startAutoUrl();
+
+window.__app = { S: S, Num: Num, ingestRow: ingestRow, updateAll: updateAll, parseCSVText: parseCSVText, layoutFromHeader: layoutFromHeader };
 })();
 </script>
 </body>
